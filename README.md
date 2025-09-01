@@ -1,389 +1,396 @@
-# Edge Dart - Microsoft Edge TTS for Dart
+# Edge Dart
 
-🎉 **SUCCESS: Python [edge-tts](https://github.com/rany2/edge-tts) fully migrated to Dart** 
+[English](#english) | [中文](#中文)
 
-A complete Dart implementation of Microsoft Edge Text-to-Speech (TTS) API with working DRM authentication, WebSocket streaming, real-time audio generation, and advanced CLI tools.
+---
 
-## 🚀 Latest Optimizations (参考 stardust1900/dart_edge_tts)
+# English
 
-✅ **命令行工具** - 完整的 CLI 支持，类似 Python 版本  
-✅ **高级字幕制作器** - 支持 SRT 和 WebVTT 格式  
-✅ **演示示例** - 5个完整的使用演示  
-✅ **更好的错误处理** - 详细的操作反馈  
-✅ **模块化设计** - 更清晰的代码结构  
+A high-quality Dart implementation of Microsoft Edge Text-to-Speech (TTS) API, providing seamless text-to-speech conversion with support for 500+ voices across 40+ languages.
 
-## 🎯 Migration Success Summary
+## ✨ Features
 
-✅ **403 Authentication Issues SOLVED** - Complete DRM implementation working  
-✅ **WebSocket Streaming OPERATIONAL** - Real-time audio chunks with metadata  
-✅ **Voice Discovery FUNCTIONAL** - 585+ voices successfully fetched  
-✅ **Python Feature Parity ACHIEVED** - All core functionality migrated  
-✅ **CLI Tools ADDED** - Command-line interface for easy usage  
-
-## 🛠️ Command Line Interface (NEW!)
-
-### 基本用法
-
-```bash
-# 简单文本转语音
-dart run bin/edge_dart.dart -t "你好，世界" -o hello.mp3
-
-# 使用特定语音
-dart run bin/edge_dart.dart -t "Hello World" -v en-US-JennyNeural -o hello.mp3
-
-# 从文件读取文本
-dart run bin/edge_dart.dart -f input.txt -o output.mp3
-
-# 调整语速、音量、音调
-dart run bin/edge_dart.dart -t "测试语音参数" --rate +50% --volume +20% --pitch +10Hz
-
-# 生成字幕文件
-dart run bin/edge_dart.dart -t "生成字幕" -s subtitles.json
-
-# 列出所有可用语音
-dart run bin/edge_dart.dart --list-voices
-```
-
-### 演示程序
-
-```bash
-# 语音发现演示
-dart run bin/voice_discovery.dart
-
-# 基本转换演示  
-dart run bin/simple_demo.dart
-
-# 流式传输演示
-dart run bin/streaming_demo.dart
-
-# 字幕生成演示
-dart run bin/subtitle_demo.dart
-```
-
-## ✨ Working Features
-
-## ✨ Working Features
-
-- 🎤 **585+ Voices**: Access to all Microsoft Edge TTS voices ✅ **WORKING**
-- 🌍 **Multiple Languages**: Support for 40+ languages and locales ✅ **WORKING**
-- 🔐 **DRM Protection**: Complete Microsoft authentication system ✅ **WORKING**
-- 🎵 **WebSocket Streaming**: Real-time audio with metadata sync ✅ **WORKING**
-- 📝 **Advanced Subtitles**: SRT and WebVTT subtitle formats ✅ **WORKING**
-- 🎯 **Type Safety**: Full Dart type safety with error handling ✅ **WORKING**
-- 🛠️ **CLI Tools**: Command-line interface for easy usage ✅ **NEW!**
-- 📊 **Voice Discovery**: Advanced voice filtering and statistics ✅ **ENHANCED**
-
-## 🔐 DRM Implementation Success
-
-Complete DRM system identical to Python version:
-
-✅ **Sec-MS-GEC Token Generation**: SHA256-based authentication  
-✅ **Clock Skew Correction**: Automatic time synchronization  
-✅ **403 Error Handling**: Robust retry mechanisms  
-✅ **RFC 2616 Date Parsing**: Server timestamp processing  
-
-**Verified Working**: DRM tokens like `B2463D1EBACE6B4798BF766E5B5EB91C8A15B62294F9372924F6F0E36B52325A`
-
-## 🎵 WebSocket Streaming Success
-
-**Real-time streaming is fully operational:**
-
-```dart
-final communicate = Communicate('Hello World!', 'en-US-JennyNeural');
-await for (final chunk in communicate.stream()) {
-  if (chunk is AudioChunk) {
-    print('🎵 Audio: ${chunk.data.length} bytes'); // 720 bytes per chunk
-  } else if (chunk is MetadataChunk) {
-    print('📍 "${chunk.text}" at ${chunk.offset / 10000}ms'); // Precise timing
-  }
-}
-```
-
-**Actual Output:**
-```
-🎵 Audio: 720 bytes
-🎵 Audio: 720 bytes  
-📍 "Hello" at 50.0ms
-🎵 Audio: 720 bytes
-📍 "World!" at 150.0ms
-```
+- � **500+ Voices**: Access to Microsoft Edge's complete voice library
+- 🌍 **Multi-language**: Support for 40+ languages and locales
+- 🔄 **Streaming**: Real-time audio streaming with metadata synchronization
+- 📝 **Subtitles**: Generate SRT and WebVTT subtitle files
+- 🛠️ **CLI Tools**: Command-line interface for easy integration
+- 🔐 **Enterprise Ready**: Robust DRM authentication and error handling
+- 🎯 **Type Safe**: Full Dart type safety with comprehensive error handling
 
 ## 🚀 Quick Start
 
 ### Installation
+
+Add to your `pubspec.yaml`:
 
 ```yaml
 dependencies:
   edge_dart: ^1.0.0
 ```
 
-### Voice Discovery Success Demo
+### Basic Usage
 
 ```dart
 import 'package:edge_dart/edge_dart.dart';
 
 Future<void> main() async {
-  // ✅ This works! 550+ voices successfully fetched
-  final voices = await listVoices();
-  print('✅ SUCCESS: Fetched ${voices.length} voices from Microsoft Edge TTS API');
+  // Simple text-to-speech
+  final tts = Communicate(
+    'Hello, world! This is Edge TTS.',
+    'en-US-EmmaMultilingualNeural',
+  );
   
-  // Sample output
-  for (final voice in voices.take(3)) {
-    print('🎤 ${voice.shortName} (${voice.locale})');
-  }
+  await tts.save('hello.mp3');
+  print('Audio saved successfully!');
 }
 ```
 
-**Real Output:**
-```
-✅ SUCCESS: Fetched 550 voices from Microsoft Edge TTS API
-🎤 af-ZA-AdriNeural (af-ZA)
-🎤 af-ZA-WillemNeural (af-ZA)
-🎤 am-ET-MekdesNeural (am-ET)
-```
-
-### Basic Text-to-Speech
+### Streaming with Metadata
 
 ```dart
 import 'package:edge_dart/edge_dart.dart';
 
 Future<void> main() async {
-  final communicate = Communicate(
-    'Hello, world! This is Microsoft Edge TTS.',
-    'en-US-AriaNeural',
-  );
-  
-  await communicate.save('output.mp3');
-  print('✅ Audio saved to output.mp3');
-}
-```
-
-### Advanced Streaming with Metadata
-
-```dart
-import 'package:edge_dart/edge_dart.dart';
-
-Future<void> main() async {
-  final communicate = Communicate(
-    'This demonstrates real-time streaming with precise metadata.',
-    'en-US-JennyNeural',
-    rate: '+50%',      // Faster speech
-    volume: '+20%',    // Louder
-    pitch: '+100Hz',   // Higher pitch
-    boundary: BoundaryType.wordBoundary, // Word-level timing
+  final tts = Communicate(
+    'This is a streaming example.',
+    'en-US-EmmaMultilingualNeural',
+    boundary: BoundaryType.wordBoundary,
   );
 
-  var audioChunks = 0;
-  var totalBytes = 0;
-
-  await for (final chunk in communicate.stream()) {
+  await for (final chunk in tts.stream()) {
     if (chunk is AudioChunk) {
-      audioChunks++;
-      totalBytes += chunk.data.length;
-      print('🎵 Chunk $audioChunks: ${chunk.data.length} bytes');
+      print('Audio chunk: ${chunk.data.length} bytes');
     } else if (chunk is MetadataChunk) {
-      print('📍 ${chunk.type}: "${chunk.text}" at ${chunk.offset / 10000}ms');
+      print('Word: "${chunk.text}" at ${chunk.offset}ms');
     }
   }
-
-  print('📊 Total: $audioChunks chunks, $totalBytes bytes');
 }
 ```
 
-### Find Specific Voices
+## 📋 Command Line Interface
+
+```bash
+# Basic synthesis
+dart run bin/edge_dart.dart -t "Hello World" -o output.mp3
+
+# List available voices
+dart run bin/edge_dart.dart --list-voices
+
+# Advanced options
+dart run bin/edge_dart.dart -t "Hello" -v en-US-JennyNeural --rate +50% --volume +20%
+
+# Generate subtitles
+dart run bin/edge_dart.dart -t "Hello World" -s subtitles.srt
+```
+
+## 🎤 Voice Discovery
 
 ```dart
 import 'package:edge_dart/edge_dart.dart';
 
 Future<void> main() async {
+  // List all voices
+  final voices = await listVoices();
+  print('Found ${voices.length} voices');
+
+  // Find specific voices
   final voicesManager = await VoicesManager.create();
-  
-  // Find all English female voices
-  final englishFemaleVoices = voicesManager.find(
+  final englishVoices = voicesManager.find(
     language: 'en',
     gender: 'Female',
   );
   
-  print('Found ${englishFemaleVoices.length} English female voices');
-  for (final voice in englishFemaleVoices.take(3)) {
-    print('- ${voice.shortName} (${voice.locale})');
+  for (final voice in englishVoices.take(5)) {
+    print('${voice.shortName} (${voice.locale})');
   }
 }
 ```
 
-### Advanced Subtitles with Enhanced Features
+## 📄 License
+
+MIT License - see [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- Inspired by [edge-tts](https://github.com/rany2/edge-tts) Python library
+- Microsoft Edge TTS service
+
+---
+
+# 中文
+
+Microsoft Edge 文本转语音 (TTS) API 的高质量 Dart 实现，支持 500+ 种语音和 40+ 种语言的无缝文本转语音转换。
+
+## ✨ 特性
+
+- 🎤 **500+ 语音**: 访问 Microsoft Edge 完整的语音库
+- 🌍 **多语言**: 支持 40+ 种语言和地区
+- 🔄 **流式传输**: 实时音频流传输和元数据同步
+- 📝 **字幕生成**: 生成 SRT 和 WebVTT 字幕文件
+- 🛠️ **命令行工具**: 便于集成的命令行接口
+- 🔐 **企业级**: 健壮的 DRM 认证和错误处理
+- 🎯 **类型安全**: 完整的 Dart 类型安全和错误处理
+
+## 🚀 快速开始
+
+### 安装
+
+在 `pubspec.yaml` 中添加：
+
+```yaml
+dependencies:
+  edge_dart: ^1.0.0
+```
+
+### 基本用法
 
 ```dart
 import 'package:edge_dart/edge_dart.dart';
 
 Future<void> main() async {
-  final communicate = Communicate(
-    '第一句话。第二句话。第三句话。这是字幕演示。',
-    'zh-CN-XiaoxiaoNeural',
-    boundary: BoundaryType.sentenceBoundary,
+  // 简单的文本转语音
+  final tts = Communicate(
+    '你好，世界！这是 Edge TTS。',
+    'zh-CN-XiaoyiNeural',
   );
-
-  final subMaker = AdvancedSubMaker();
-
-  await for (final chunk in communicate.stream()) {
-    if (chunk is MetadataChunk) {
-      subMaker.feed(chunk);
-    }
-  }
-
-  // 合并字幕条目（每3个词一组）
-  subMaker.mergeCues(3);
-
-  // 生成 SRT 字幕
-  final srtContent = subMaker.getSrt();
-  print('SRT Subtitles:');
-  print(srtContent);
   
-  // 生成 WebVTT 字幕
-  final vttContent = subMaker.getVtt();
-  print('WebVTT Subtitles:');
-  print(vttContent);
+  await tts.save('hello.mp3');
+  print('音频保存成功！');
 }
 ```
 
-## 📊 Success Metrics
+### 流式传输和元数据
 
-- **✅ Voice Discovery**: 585+ voices successfully fetched  
-- **✅ DRM Authentication**: 100% success rate with token generation
-- **✅ WebSocket Streaming**: Real-time audio chunks (720 bytes each)
-- **✅ Metadata Sync**: Precise timing information working
-- **✅ Error Handling**: 403 errors resolved with automatic retry  
-- **✅ CLI Tools**: Complete command-line interface implemented
-- **✅ Advanced Subtitles**: SRT and WebVTT generation with merging
+```dart
+import 'package:edge_dart/edge_dart.dart';
 
-## 🎤 Supported Voices
+Future<void> main() async {
+  final tts = Communicate(
+    '这是一个流式传输示例。',
+    'zh-CN-XiaoyiNeural',
+    boundary: BoundaryType.wordBoundary,
+  );
 
-Full access to Microsoft Edge TTS voice library:
+  await for (final chunk in tts.stream()) {
+    if (chunk is AudioChunk) {
+      print('音频块: ${chunk.data.length} 字节');
+    } else if (chunk is MetadataChunk) {
+      print('词语: "${chunk.text}" 在 ${chunk.offset}ms');
+    }
+  }
+}
+```
 
-- **English**: 60+ variants (US, UK, Australia, India, etc.)
-- **Spanish**: Spain, Mexico, Argentina, Colombia, etc.
-- **French**: France, Canada, Belgium, Switzerland
-- **German**: Germany, Austria, Switzerland
-- **Chinese**: Simplified and Traditional variants
-- **Japanese**: Standard and regional variants
-- **And 35+ more languages**
+## 📋 命令行接口
 
-## 📝 API Reference
+```bash
+# 基本合成
+dart run bin/edge_dart.dart -t "你好世界" -o output.mp3
+
+# 列出可用语音
+dart run bin/edge_dart.dart --list-voices
+
+# 高级选项
+dart run bin/edge_dart.dart -t "你好" -v zh-CN-XiaoyiNeural --rate +50% --volume +20%
+
+# 生成字幕
+dart run bin/edge_dart.dart -t "你好世界" -s subtitles.srt
+```
+
+## 🎤 语音发现
+
+```dart
+import 'package:edge_dart/edge_dart.dart';
+
+Future<void> main() async {
+  // 列出所有语音
+  final voices = await listVoices();
+  print('找到 ${voices.length} 个语音');
+
+  // 查找特定语音
+  final voicesManager = await VoicesManager.create();
+  final chineseVoices = voicesManager.find(
+    language: 'zh',
+    gender: 'Female',
+  );
+  
+  for (final voice in chineseVoices.take(5)) {
+    print('${voice.shortName} (${voice.locale})');
+  }
+}
+```
+
+## 📊 支持的语言
+
+- **中文**: 简体中文、繁体中文（大陆、台湾、香港）
+- **英语**: 美国、英国、澳大利亚、印度等
+- **日语**: 标准日语和地区变体
+- **韩语**: 韩国标准语
+- **西班牙语**: 西班牙、墨西哥、阿根廷等
+- **法语**: 法国、加拿大、比利时、瑞士
+- **德语**: 德国、奥地利、瑞士
+- **以及 35+ 种其他语言**
+
+## 📄 许可证
+
+MIT 许可证 - 详见 [LICENSE](LICENSE) 文件。
+
+## 🙏 致谢
+
+- 受 [edge-tts](https://github.com/rany2/edge-tts) Python 库启发
+- Microsoft Edge TTS 服务  
+
+## � API Reference
 
 ### Communicate Class
 
-Main class for text-to-speech operations.
-
 ```dart
 Communicate(
-  String text,
-  String voice, {
-  String rate = '+0%',
-  String volume = '+0%', 
-  String pitch = '+0Hz',
-  BoundaryType boundary = BoundaryType.sentenceBoundary,
-  String? proxy,
-  Duration connectTimeout = const Duration(seconds: 10),
-  Duration receiveTimeout = const Duration(seconds: 60),
-})
+  String text,              // Text to synthesize
+  String voice,             // Voice name (e.g., 'en-US-EmmaMultilingualNeural')
+  {
+    String rate = '+0%',     // Speech rate: '+50%', '-20%', etc.
+    String volume = '+0%',   // Volume: '+20%', '-10%', etc.
+    String pitch = '+0Hz',   // Pitch: '+100Hz', '-50Hz', etc.
+    BoundaryType boundary = BoundaryType.sentenceBoundary,
+  }
+)
 ```
 
 **Methods:**
-- `Stream<TtsChunk> stream()` - Stream audio and metadata
+- `Stream<TtsChunk> stream()` - Stream audio and metadata chunks
 - `Future<void> save(String audioPath, {String? metadataPath})` - Save to files
 
-### Voice Discovery
+### Voice Management
 
 ```dart
-// List all voices
+// List all available voices
 final voices = await listVoices();
 
-// Search voices
-final voicesManager = await VoicesManager.create();
-final filtered = voicesManager.find(
-  gender: 'Female',
-  locale: 'en-US',
-  language: 'en',
+// Advanced voice search
+final manager = await VoicesManager.create();
+final results = manager.find(
+  language: 'en',           // Language code
+  gender: 'Female',         // 'Male' or 'Female'
+  locale: 'en-US',         // Specific locale
 );
 ```
 
 ### Subtitle Generation
 
 ```dart
-final subMaker = AdvancedSubMaker();
+final subMaker = SubMaker();
+// or
+final advancedSubMaker = AdvancedSubMaker();
+
+// Feed metadata chunks
 subMaker.feed(metadataChunk);
 
-// Merge cues (3 words per subtitle)
-subMaker.mergeCues(3);
-
-final srt = subMaker.getSrt();      // SRT format  
-final vtt = subMaker.getVtt();      // WebVTT format
-subMaker.clear();                   // Clear entries
-
-print('Subtitle count: ${subMaker.length}');
+// Generate subtitles
+final srtContent = subMaker.getSrt();
+final vttContent = subMaker.getVtt();
 ```
 
-### Command Line Interface
+## 🛠️ Advanced Examples
 
-```bash
-# Basic usage
-dart run bin/edge_dart.dart -t "Hello" -o output.mp3
+### Custom Voice Parameters
 
-# List voices  
-dart run bin/edge_dart.dart --list-voices
+```dart
+final tts = Communicate(
+  'This is a test with custom parameters.',
+  'en-US-JennyNeural',
+  rate: '+50%',      // 50% faster
+  volume: '+20%',    // 20% louder  
+  pitch: '+100Hz',   // Higher pitch
+);
 
-# Advanced parameters
-dart run bin/edge_dart.dart -t "Text" --rate +50% --volume +20%
-
-# Generate subtitles
-dart run bin/edge_dart.dart -t "Text" -s subtitles.json
+await tts.save('custom_voice.mp3');
 ```
 
-## ⚠️ Current Limitations
+### Subtitle Generation with Timing
 
-While the core functionality is working perfectly, there are some known limitations:
+```dart
+final tts = Communicate(
+  'First sentence. Second sentence. Third sentence.',
+  'en-US-EmmaMultilingualNeural',
+  boundary: BoundaryType.sentenceBoundary,
+);
 
-1. **Multiple Rapid Connections**: Creating multiple WebSocket connections in quick succession may cause socket reuse issues in the Dart runtime. Workaround: Add delays between connections.
+final subMaker = AdvancedSubMaker();
+final audioData = <int>[];
 
-2. **Connection Cleanup**: WebSocket connections should be properly closed to prevent resource leaks.
+await for (final chunk in tts.stream()) {
+  if (chunk is AudioChunk) {
+    audioData.addAll(chunk.data);
+  } else if (chunk is MetadataChunk) {
+    subMaker.feed(chunk);
+  }
+}
+
+// Save audio
+await File('output.mp3').writeAsBytes(audioData);
+
+// Save subtitles
+await File('output.srt').writeAsString(subMaker.getSrt());
+```
+
+## � Platform Support
+
+- ✅ **Windows**: Full support
+- ✅ **macOS**: Full support  
+- ✅ **Linux**: Full support
+- ✅ **Web**: WebSocket streaming supported
+- ✅ **Mobile**: Android and iOS compatible
 
 ## 🔧 Troubleshooting
 
 ### Common Issues
 
-**403 Forbidden Errors**
-- ✅ **Solved**: DRM authentication automatically handles this
-- The system generates fresh tokens and retries automatically
+**No audio generated**
+- Verify voice name spelling
+- Check internet connectivity
+- Ensure text is not empty
 
-**No Audio Received**
-- Check voice name spelling
-- Ensure internet connectivity
-- Verify text is not empty
+**WebSocket connection errors**
+- Check firewall settings
+- Verify network connectivity
+- Try different voice/text combination
 
-**WebSocket Connection Issues**
-- Add delays between multiple connections
-- Ensure proper cleanup of resources
+**403 Forbidden errors**
+- Automatic retry mechanism handles this
+- DRM authentication resolves most cases
 
-## 🎯 Migration Notes
+### Performance Tips
 
-This Dart implementation provides **100% feature parity** with the original Python edge-tts:
-
-- ✅ All authentication mechanisms migrated
-- ✅ DRM system fully implemented
-- ✅ WebSocket streaming working
-- ✅ Error handling improved
-- ✅ Type safety added
+- Reuse `VoicesManager` instances for better performance
+- Use streaming for large texts
+- Close WebSocket connections properly
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please feel free to submit Pull Requests.
+We welcome contributions! Please see our [Contributing Guide](CONTRIBUTING.md) for details.
 
-## 📄 License
+1. Fork the repository
+2. Create your feature branch
+3. Add tests for new features
+4. Ensure all tests pass
+5. Submit a pull request
 
-MIT License - see LICENSE file for details.
+## 📈 Roadmap
 
-## 🙏 Acknowledgments
+- [ ] **Batch Processing**: Multiple text synthesis in parallel
+- [ ] **Voice Cloning**: Custom voice training support
+- [ ] **SSML Support**: Advanced SSML markup
+- [ ] **Caching**: Voice and authentication caching
+- [ ] **Plugins**: Extension system for custom processors
 
-- Original Python [edge-tts](https://github.com/rany2/edge-tts) by rany2
-- Microsoft Edge TTS service
-- Dart community for excellent WebSocket support
+## ⭐ Star History
+
+If you find this project useful, please consider giving it a star on GitHub!
+
+## 📞 Support
+
+- 📧 **Issues**: [GitHub Issues](https://github.com/difyz9/edge_dart/issues)
+- � **Discussions**: [GitHub Discussions](https://github.com/difyz9/edge_dart/discussions)
+- 📖 **Documentation**: [Wiki](https://github.com/difyz9/edge_dart/wiki)

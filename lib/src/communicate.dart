@@ -1,4 +1,7 @@
-/// Enhanced communication class for edge_dart package with optimizations from Python edge-tts.
+/// Communication class for edge_dart package.
+/// 
+/// This class provides text-to-speech functionality using Microsoft Edge TTS service.
+/// The implementation follows the Python edge-tts structure for consistency.
 
 import 'dart:async';
 import 'dart:convert';
@@ -11,19 +14,24 @@ import 'drm.dart';
 import 'models.dart';
 import 'exceptions.dart';
 
-/// Main class for communicating with Microsoft Edge TTS service
+/// Main class for communicating with Microsoft Edge TTS service.
+///
+/// This class handles text-to-speech synthesis by connecting to Microsoft's
+/// Edge TTS service via WebSocket. It supports streaming audio output and
+/// metadata extraction.
 class Communicate {
   late final TtsConfig _ttsConfig;
-  late final List<String> _texts;  // 改为字符串列表
+  late final List<String> _texts;
   late final CommunicateState _state;
-  // ignore: unused_field
-  final String? _proxy;
-  // ignore: unused_field  
-  final Duration _connectTimeout;
-  // ignore: unused_field
-  final Duration _receiveTimeout;
 
-  /// Create a new Communicate instance
+  /// Create a new Communicate instance.
+  ///
+  /// [text] - The text to be synthesized
+  /// [voice] - Voice name (e.g., 'zh-CN-XiaoyiNeural')  
+  /// [rate] - Speech rate (e.g., '+0%', '+50%', '-20%')
+  /// [volume] - Speech volume (e.g., '+0%', '+50%', '-20%')
+  /// [pitch] - Speech pitch (e.g., '+0Hz', '+200Hz', '-100Hz')
+  /// [boundary] - Boundary type for metadata
   Communicate(
     String text,
     String voice, {
@@ -34,9 +42,7 @@ class Communicate {
     String? proxy,
     Duration connectTimeout = const Duration(seconds: 10),
     Duration receiveTimeout = const Duration(seconds: 60),
-  })  : _proxy = proxy,
-        _connectTimeout = connectTimeout,
-        _receiveTimeout = receiveTimeout {
+  }) {
     // Validate and store TTS configuration
     _ttsConfig = TtsConfig(
       voice: voice,
@@ -49,13 +55,16 @@ class Communicate {
     // Process and split text
     final cleanedText = _removeIncompatibleCharacters(text);
     final escapedText = _escapeText(cleanedText);
-    _texts = _splitTextByLength(escapedText, 4096);  // 改为字符串分割
+    _texts = _splitTextByLength(escapedText, 4096);
 
     // Initialize state
     _state = CommunicateState();
   }
 
-  /// Stream audio and metadata from the service
+  /// Stream audio and metadata from the service.
+  ///
+  /// Yields [TtsChunk] objects containing either audio data or metadata.
+  /// This is the main method for getting TTS output.
   Stream<TtsChunk> stream() async* {
     if (_state.streamWasCalled) {
       throw StateError('stream can only be called once.');
@@ -71,7 +80,10 @@ class Communicate {
     }
   }
 
-  /// Save audio and optionally metadata to files
+  /// Save audio to file and optionally save metadata to another file.
+  ///
+  /// [audioPath] - Path where the audio file will be saved
+  /// [metadataPath] - Optional path where metadata will be saved as JSON lines
   Future<void> save(
     String audioPath, {
     String? metadataPath,
@@ -113,41 +125,16 @@ class Communicate {
       yield* _attemptStream();
       audioReceived = true;
     } on WebSocketException catch (e) {
-      // Check for 403 errors specifically 
       if (e.message.contains('403')) {
-        try {
-          // Extract server date from error if available and adjust clock skew
-          print('🔄 Received 403 error, attempting DRM refresh and retry...');
-          
-          // Wait a moment for any rate limiting
-          await Future.delayed(Duration(milliseconds: 200));
-          
-          // Try again with fresh DRM token
-          yield* _attemptStream();
-          audioReceived = true;
-          print('✅ Retry successful after DRM refresh');
-        } catch (retryError) {
-          // If retry also fails, provide detailed error message
-          throw NoAudioReceivedException(
-            'Access forbidden (403). Microsoft Edge TTS service denied access. '
-            'This may be due to:\n'
-            '1. Clock skew between client and server\n' 
-            '2. Invalid DRM authentication\n'
-            '3. Service rate limiting\n'
-            '4. Regional restrictions\n'
-            'Original error: $e\n'
-            'Retry error: $retryError',
-          );
-        }
+        // Retry once for 403 errors
+        await Future.delayed(Duration(milliseconds: 200));
+        yield* _attemptStream();
+        audioReceived = true;
       } else {
-        throw NoAudioReceivedException(
-          'WebSocket connection failed: ${e.message}',
-        );
+        throw NoAudioReceivedException('WebSocket error: ${e.message}');
       }
     } catch (e) {
-      throw NoAudioReceivedException(
-        'Failed to connect to TTS service: $e',
-      );
+      throw NoAudioReceivedException('Connection failed: $e');
     }
     
     if (!audioReceived) {
@@ -167,18 +154,12 @@ class Communicate {
           '&Sec-MS-GEC=${DRM.generateSecMsGec()}'
           '&Sec-MS-GEC-Version=$secMsGecVersion');
 
-      // Create WebSocket with proper headers matching Python implementation
+      // Create WebSocket connection
       webSocket = await WebSocket.connect(
         uri.toString(),
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromiumFullVersion Safari/537.36 Edg/$chromiumFullVersion',
-          'Accept-Encoding': 'gzip, deflate, br',
-          'Accept-Language': 'en-US,en;q=0.9',
-          'Pragma': 'no-cache',
-          'Cache-Control': 'no-cache',
           'Origin': 'chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold',
-          'Sec-WebSocket-Protocol': 'synthesize',
-          'Sec-WebSocket-Version': '13',
         },
       );
 
@@ -208,8 +189,7 @@ class Communicate {
             yield chunk;
           }
         } else {
-          // Handle other message types
-          print('⚠️ Received unexpected message type: ${message.runtimeType}');
+          print('Received unexpected message type: ${message.runtimeType}');
         }
       }
 
@@ -219,35 +199,22 @@ class Communicate {
       }
 
       // Update offset compensation for next chunk
-      _state.offsetCompensation = _state.lastDurationOffset + 8750000; // Average padding
+      _state.offsetCompensation = _state.lastDurationOffset + 8750000;
 
-    } on WebSocketException catch (e) {
-      // Handle specific WebSocket errors, including 403
-      if (e.message.contains('403')) {
-        rethrow; // Let the caller handle 403 errors for retry logic
-      }
-      throw WebSocketException('WebSocket connection failed: ${e.message}');
     } catch (e) {
       if (e is EdgeTtsException) rethrow;
       throw WebSocketException('WebSocket error: $e');
     } finally {
-      // Ensure WebSocket is properly closed
-      try {
-        await webSocket?.close();
-      } catch (e) {
-        // Ignore close errors
-        print('⚠️ Warning: Error closing WebSocket: $e');
-      }
+      await webSocket?.close();
     }
   }
 
-  /// Send configuration request with enhanced quality settings
+  /// Send configuration request
   Future<void> _sendConfigRequest(WebSocket webSocket) async {
     final wordBoundary = _ttsConfig.boundary == BoundaryType.wordBoundary;
     final wd = wordBoundary ? 'true' : 'false';
     final sq = wordBoundary ? 'false' : 'true';
 
-    // Enhanced configuration for better synthesis quality - uses highest quality format
     final config = 'X-Timestamp:${_dateToString()}\r\n'
         'Content-Type:application/json; charset=utf-8\r\n'
         'Path:speech.config\r\n\r\n'
@@ -262,13 +229,13 @@ class Communicate {
 
   /// Send SSML request to the service
   Future<void> _sendSsmlRequest(WebSocket webSocket) async {
-    final ssml = _createSsml(_ttsConfig, _state.partialText);  // 直接使用字符串
+    final ssml = _createSsml(_ttsConfig, _state.partialText);
     final requestId = _generateConnectionId();
     final timestamp = _dateToString();
 
     final request = 'X-RequestId:$requestId\r\n'
         'Content-Type:application/ssml+xml\r\n'
-        'X-Timestamp:${timestamp}Z\r\n'  // This Z is not a mistake, it's a Microsoft Edge bug
+        'X-Timestamp:${timestamp}Z\r\n'
         'Path:ssml\r\n\r\n'
         '$ssml';
 
@@ -322,13 +289,7 @@ class Communicate {
       }
     } else if (path == 'turn.end') {
       // Update offset compensation for next SSML request  
-      _state.offsetCompensation = _state.lastDurationOffset;
-      
-      // Use average padding typically added by service to end of audio data
-      // This works well but might need sophisticated method like ffmpeg in future
-      _state.offsetCompensation += 8750000;
-      
-      // Signal end of current text chunk - this will break the stream loop
+      _state.offsetCompensation = _state.lastDurationOffset + 8750000;
       return null;
     } else if (path == 'response' || path == 'turn.start') {
       // These are expected paths that don't need processing
@@ -375,17 +336,12 @@ class Communicate {
     }
 
     // At termination of stream, service sends binary message with no Content-Type
-    // This is expected. What is NOT expected is MPEG audio stream with no data.
     if (contentType == null) {
-      if (audioData.isEmpty) {
-        return null; // Expected empty message at end of stream
-      }
-      // If data is not empty but no Content-Type, this is unexpected
-      throw UnexpectedResponseException(
+      return audioData.isEmpty ? null : throw UnexpectedResponseException(
           'Received binary message with no Content-Type but with data.');
     }
 
-    // If we have Content-Type but no data, this is also unexpected
+    // If we have Content-Type but no data, this is unexpected
     if (audioData.isEmpty) {
       throw UnexpectedResponseException(
           'Received binary message with Content-Type but missing audio data.');
@@ -408,10 +364,10 @@ class Communicate {
     return headers;
   }
 
-  /// Create SSML from configuration and text - Enhanced for better synthesis quality
+  /// Create SSML from configuration and text
   String _createSsml(TtsConfig config, String text) {
-    // Auto-detect language from voice for better SSML generation
-    String xmlLang = 'en-US'; // Default
+    // Auto-detect language from voice
+    String xmlLang = 'en-US';
     
     final voiceMatch = RegExp(r'^([a-z]{2,})-([A-Z]{2,})-(.+Neural)$').firstMatch(config.voice);
     if (voiceMatch != null) {
@@ -420,7 +376,6 @@ class Communicate {
       xmlLang = '$lang-$region';
     }
     
-    // Use the exact voice name as provided (not full Microsoft format for synthesis)
     return "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='$xmlLang'>"
         "<voice name='${config.voice}'>"
         "<prosody pitch='${config.pitch}' rate='${config.rate}' volume='${config.volume}'>"
@@ -430,9 +385,8 @@ class Communicate {
         "</speak>";
   }
 
-  /// Remove characters incompatible with TTS - Enhanced preprocessing
+  /// Remove characters incompatible with TTS
   String _removeIncompatibleCharacters(String text) {
-    // Enhanced character filtering based on Python edge-tts implementation
     final result = StringBuffer();
     
     for (final codeUnit in text.runes) {
@@ -440,7 +394,7 @@ class Communicate {
       if ((codeUnit >= 0 && codeUnit <= 8) ||
           (codeUnit >= 11 && codeUnit <= 12) ||
           (codeUnit >= 14 && codeUnit <= 31)) {
-        result.write(' '); // Replace with space
+        result.write(' ');
       } else {
         result.writeCharCode(codeUnit);
       }
@@ -450,7 +404,7 @@ class Communicate {
         .replaceAll('\t', ' ')
         .replaceAll('\r\n', '\n')
         .replaceAll('\r', '\n')
-        .replaceAll(RegExp(r'\s+'), ' ') // Normalize whitespace
+        .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
   }
 
@@ -481,15 +435,13 @@ class Communicate {
     return const Uuid().v4().replaceAll('-', '').toUpperCase();
   }
 
-  /// Generate JavaScript-style date string matching Python implementation
+  /// Generate JavaScript-style date string
   String _dateToString() {
     final now = DateTime.now().toUtc();
     final weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     
-    // Use weekday - 1 because DateTime.weekday is 1-7 (Mon-Sun)
-    // but our array is 0-indexed
     final weekday = weekdays[now.weekday - 1];
     final month = months[now.month - 1];
     
@@ -499,25 +451,5 @@ class Communicate {
            '${now.minute.toString().padLeft(2, '0')}:'
            '${now.second.toString().padLeft(2, '0')} '
            'GMT+0000 (Coordinated Universal Time)';
-  }
-
-  /// Validate audio format for optimal quality
-  String _validateAndOptimizeFormat(String format) {
-    final supportedFormats = {
-      'audio-24khz-48kbitrate-mono-mp3': true,  // Highest quality
-      'audio-24khz-96kbitrate-mono-mp3': true,  // Very high quality
-      'audio-16khz-128kbitrate-mono-mp3': true, // Good quality
-      'audio-16khz-64kbitrate-mono-mp3': true,  // Standard quality
-      'audio-16khz-32kbitrate-mono-mp3': true,  // Lower quality
-      'webm-24khz-16bit-mono-opus': true,       // WebM format
-    };
-
-    if (supportedFormats.containsKey(format)) {
-      return format;
-    }
-
-    // Default to highest quality if format is not recognized
-    print('Unknown format $format, defaulting to high quality');
-    return 'audio-24khz-48kbitrate-mono-mp3';
   }
 }
