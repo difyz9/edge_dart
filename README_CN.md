@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Edge Dart
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -414,3 +415,5 @@ MIT 许可证 - 详见 [LICENSE](LICENSE) 文件。
 ---
 
 如果您觉得这个项目有用，请考虑给它一个 ⭐ Star！
+=======
+>>>>>>> dev

@@ -179,13 +179,13 @@ class VoiceTag {
 
 /// State information for communication
 class CommunicateState {
-  List<int> partialText;
+  String partialText;  // 改为String类型
   double offsetCompensation;
   double lastDurationOffset;
   bool streamWasCalled;
   
   CommunicateState({
-    this.partialText = const [],
+    this.partialText = '',  // 默认为空字符串
     this.offsetCompensation = 0.0,
     this.lastDurationOffset = 0.0,
     this.streamWasCalled = false,

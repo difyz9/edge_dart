@@ -1,13 +1,16 @@
 /// Constants for the edge_dart package.
 
+// 🚀 Updated to match Python edge-tts 7.2.3 API endpoints
 const String baseUrl = 'api.msedgeservices.com/tts/cognitiveservices';
 const String trustedClientToken = '6A5AA1D4EAFF4E9FB37E23D68491D6F4';
 
+// Updated WebSocket URL to match Python implementation
 const String wssUrl = 'wss://$baseUrl/websocket/v1?Ocp-Apim-Subscription-Key=$trustedClientToken';
 const String voiceListUrl = 'https://$baseUrl/voices/list?Ocp-Apim-Subscription-Key=$trustedClientToken';
 
 const String defaultVoice = 'en-US-EmmaMultilingualNeural';
 
+// Updated to latest Chromium version matching Python edge-tts
 const String chromiumFullVersion = '140.0.3485.14';
 const String chromiumMajorVersion = '140';
 const String secMsGecVersion = '1-$chromiumFullVersion';
