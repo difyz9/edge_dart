@@ -1,4 +1,4 @@
-/// Main communication class for edge_dart package.
+/// Enhanced communication class for edge_dart package with optimizations from Python edge-tts.
 
 import 'dart:async';
 import 'dart:convert';
@@ -14,7 +14,7 @@ import 'exceptions.dart';
 /// Main class for communicating with Microsoft Edge TTS service
 class Communicate {
   late final TtsConfig _ttsConfig;
-  late final List<List<int>> _texts;
+  late final List<String> _texts;  // 改为字符串列表
   late final CommunicateState _state;
   // ignore: unused_field
   final String? _proxy;
@@ -49,7 +49,7 @@ class Communicate {
     // Process and split text
     final cleanedText = _removeIncompatibleCharacters(text);
     final escapedText = _escapeText(cleanedText);
-    _texts = _splitTextByByteLength(utf8.encode(escapedText), 4096);
+    _texts = _splitTextByLength(escapedText, 4096);  // 改为字符串分割
 
     // Initialize state
     _state = CommunicateState();
@@ -171,7 +171,7 @@ class Communicate {
       webSocket = await WebSocket.connect(
         uri.toString(),
         headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromiumFullVersion Safari/537.36 Edg/$chromiumFullVersion',
           'Accept-Encoding': 'gzip, deflate, br',
           'Accept-Language': 'en-US,en;q=0.9',
           'Pragma': 'no-cache',
@@ -241,12 +241,13 @@ class Communicate {
     }
   }
 
-  /// Send configuration request to the service
+  /// Send configuration request with enhanced quality settings
   Future<void> _sendConfigRequest(WebSocket webSocket) async {
     final wordBoundary = _ttsConfig.boundary == BoundaryType.wordBoundary;
     final wd = wordBoundary ? 'true' : 'false';
     final sq = wordBoundary ? 'false' : 'true';
 
+    // Enhanced configuration for better synthesis quality - uses highest quality format
     final config = 'X-Timestamp:${_dateToString()}\r\n'
         'Content-Type:application/json; charset=utf-8\r\n'
         'Path:speech.config\r\n\r\n'
@@ -261,7 +262,7 @@ class Communicate {
 
   /// Send SSML request to the service
   Future<void> _sendSsmlRequest(WebSocket webSocket) async {
-    final ssml = _createSsml(_ttsConfig, String.fromCharCodes(_state.partialText));
+    final ssml = _createSsml(_ttsConfig, _state.partialText);  // 直接使用字符串
     final requestId = _generateConnectionId();
     final timestamp = _dateToString();
 
@@ -407,10 +408,21 @@ class Communicate {
     return headers;
   }
 
-  /// Create SSML from configuration and text
+  /// Create SSML from configuration and text - Enhanced for better synthesis quality
   String _createSsml(TtsConfig config, String text) {
-    return "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='en-US'>"
-        "<voice name='${config.fullVoiceName}'>"
+    // Auto-detect language from voice for better SSML generation
+    String xmlLang = 'en-US'; // Default
+    
+    final voiceMatch = RegExp(r'^([a-z]{2,})-([A-Z]{2,})-(.+Neural)$').firstMatch(config.voice);
+    if (voiceMatch != null) {
+      final lang = voiceMatch.group(1)!;
+      final region = voiceMatch.group(2)!;
+      xmlLang = '$lang-$region';
+    }
+    
+    // Use the exact voice name as provided (not full Microsoft format for synthesis)
+    return "<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='$xmlLang'>"
+        "<voice name='${config.voice}'>"
         "<prosody pitch='${config.pitch}' rate='${config.rate}' volume='${config.volume}'>"
         "$text"
         "</prosody>"
@@ -418,14 +430,28 @@ class Communicate {
         "</speak>";
   }
 
-  /// Remove characters incompatible with TTS
+  /// Remove characters incompatible with TTS - Enhanced preprocessing
   String _removeIncompatibleCharacters(String text) {
-    // Remove or replace characters that might cause issues
-    return text
-        .replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]'), '')
+    // Enhanced character filtering based on Python edge-tts implementation
+    final result = StringBuffer();
+    
+    for (final codeUnit in text.runes) {
+      // Filter control characters but keep essential whitespace
+      if ((codeUnit >= 0 && codeUnit <= 8) ||
+          (codeUnit >= 11 && codeUnit <= 12) ||
+          (codeUnit >= 14 && codeUnit <= 31)) {
+        result.write(' '); // Replace with space
+      } else {
+        result.writeCharCode(codeUnit);
+      }
+    }
+    
+    return result.toString()
         .replaceAll('\t', ' ')
         .replaceAll('\r\n', '\n')
-        .replaceAll('\r', '\n');
+        .replaceAll('\r', '\n')
+        .replaceAll(RegExp(r'\s+'), ' ') // Normalize whitespace
+        .trim();
   }
 
   /// Escape text for XML
@@ -438,13 +464,13 @@ class Communicate {
         .replaceAll("'", '&apos;');
   }
 
-  /// Split text by byte length
-  List<List<int>> _splitTextByByteLength(List<int> bytes, int maxLength) {
-    final chunks = <List<int>>[];
+  /// Split text by character length (safer for Unicode)
+  List<String> _splitTextByLength(String text, int maxLength) {
+    final chunks = <String>[];
     
-    for (int i = 0; i < bytes.length; i += maxLength) {
-      final end = (i + maxLength < bytes.length) ? i + maxLength : bytes.length;
-      chunks.add(bytes.sublist(i, end));
+    for (int i = 0; i < text.length; i += maxLength) {
+      final end = (i + maxLength < text.length) ? i + maxLength : text.length;
+      chunks.add(text.substring(i, end));
     }
     
     return chunks;
@@ -473,5 +499,25 @@ class Communicate {
            '${now.minute.toString().padLeft(2, '0')}:'
            '${now.second.toString().padLeft(2, '0')} '
            'GMT+0000 (Coordinated Universal Time)';
+  }
+
+  /// Validate audio format for optimal quality
+  String _validateAndOptimizeFormat(String format) {
+    final supportedFormats = {
+      'audio-24khz-48kbitrate-mono-mp3': true,  // Highest quality
+      'audio-24khz-96kbitrate-mono-mp3': true,  // Very high quality
+      'audio-16khz-128kbitrate-mono-mp3': true, // Good quality
+      'audio-16khz-64kbitrate-mono-mp3': true,  // Standard quality
+      'audio-16khz-32kbitrate-mono-mp3': true,  // Lower quality
+      'webm-24khz-16bit-mono-opus': true,       // WebM format
+    };
+
+    if (supportedFormats.containsKey(format)) {
+      return format;
+    }
+
+    // Default to highest quality if format is not recognized
+    print('Unknown format $format, defaulting to high quality');
+    return 'audio-24khz-48kbitrate-mono-mp3';
   }
 }

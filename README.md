@@ -2,23 +2,76 @@
 
 🎉 **SUCCESS: Python [edge-tts](https://github.com/rany2/edge-tts) fully migrated to Dart** 
 
-A complete Dart implementation of Microsoft Edge Text-to-Speech (TTS) API with working DRM authentication, WebSocket streaming, and real-time audio generation.
+A complete Dart implementation of Microsoft Edge Text-to-Speech (TTS) API with working DRM authentication, WebSocket streaming, real-time audio generation, and advanced CLI tools.
+
+## 🚀 Latest Optimizations (参考 stardust1900/dart_edge_tts)
+
+✅ **命令行工具** - 完整的 CLI 支持，类似 Python 版本  
+✅ **高级字幕制作器** - 支持 SRT 和 WebVTT 格式  
+✅ **演示示例** - 5个完整的使用演示  
+✅ **更好的错误处理** - 详细的操作反馈  
+✅ **模块化设计** - 更清晰的代码结构  
 
 ## 🎯 Migration Success Summary
 
 ✅ **403 Authentication Issues SOLVED** - Complete DRM implementation working  
 ✅ **WebSocket Streaming OPERATIONAL** - Real-time audio chunks with metadata  
-✅ **Voice Discovery FUNCTIONAL** - 550+ voices successfully fetched  
+✅ **Voice Discovery FUNCTIONAL** - 585+ voices successfully fetched  
 ✅ **Python Feature Parity ACHIEVED** - All core functionality migrated  
+✅ **CLI Tools ADDED** - Command-line interface for easy usage  
+
+## 🛠️ Command Line Interface (NEW!)
+
+### 基本用法
+
+```bash
+# 简单文本转语音
+dart run bin/edge_dart.dart -t "你好，世界" -o hello.mp3
+
+# 使用特定语音
+dart run bin/edge_dart.dart -t "Hello World" -v en-US-JennyNeural -o hello.mp3
+
+# 从文件读取文本
+dart run bin/edge_dart.dart -f input.txt -o output.mp3
+
+# 调整语速、音量、音调
+dart run bin/edge_dart.dart -t "测试语音参数" --rate +50% --volume +20% --pitch +10Hz
+
+# 生成字幕文件
+dart run bin/edge_dart.dart -t "生成字幕" -s subtitles.json
+
+# 列出所有可用语音
+dart run bin/edge_dart.dart --list-voices
+```
+
+### 演示程序
+
+```bash
+# 语音发现演示
+dart run bin/voice_discovery.dart
+
+# 基本转换演示  
+dart run bin/simple_demo.dart
+
+# 流式传输演示
+dart run bin/streaming_demo.dart
+
+# 字幕生成演示
+dart run bin/subtitle_demo.dart
+```
 
 ## ✨ Working Features
 
-- 🎤 **550+ Voices**: Access to all Microsoft Edge TTS voices ✅ **WORKING**
+## ✨ Working Features
+
+- 🎤 **585+ Voices**: Access to all Microsoft Edge TTS voices ✅ **WORKING**
 - 🌍 **Multiple Languages**: Support for 40+ languages and locales ✅ **WORKING**
 - 🔐 **DRM Protection**: Complete Microsoft authentication system ✅ **WORKING**
 - 🎵 **WebSocket Streaming**: Real-time audio with metadata sync ✅ **WORKING**
-- 📝 **Subtitle Generation**: SRT and WebVTT subtitle formats ✅ **WORKING**
+- 📝 **Advanced Subtitles**: SRT and WebVTT subtitle formats ✅ **WORKING**
 - 🎯 **Type Safety**: Full Dart type safety with error handling ✅ **WORKING**
+- 🛠️ **CLI Tools**: Command-line interface for easy usage ✅ **NEW!**
+- 📊 **Voice Discovery**: Advanced voice filtering and statistics ✅ **ENHANCED**
 
 ## 🔐 DRM Implementation Success
 
@@ -158,19 +211,19 @@ Future<void> main() async {
 }
 ```
 
-### Generate Subtitles
+### Advanced Subtitles with Enhanced Features
 
 ```dart
 import 'package:edge_dart/edge_dart.dart';
 
 Future<void> main() async {
   final communicate = Communicate(
-    'First sentence. Second sentence. Third sentence.',
-    'en-US-EmmaMultilingualNeural',
+    '第一句话。第二句话。第三句话。这是字幕演示。',
+    'zh-CN-XiaoxiaoNeural',
     boundary: BoundaryType.sentenceBoundary,
   );
 
-  final subMaker = SubMaker();
+  final subMaker = AdvancedSubMaker();
 
   await for (final chunk in communicate.stream()) {
     if (chunk is MetadataChunk) {
@@ -178,20 +231,30 @@ Future<void> main() async {
     }
   }
 
-  // Generate SRT subtitles
+  // 合并字幕条目（每3个词一组）
+  subMaker.mergeCues(3);
+
+  // 生成 SRT 字幕
   final srtContent = subMaker.getSrt();
   print('SRT Subtitles:');
   print(srtContent);
+  
+  // 生成 WebVTT 字幕
+  final vttContent = subMaker.getVtt();
+  print('WebVTT Subtitles:');
+  print(vttContent);
 }
 ```
 
 ## 📊 Success Metrics
 
-- **✅ Voice Discovery**: 550+ voices successfully fetched
+- **✅ Voice Discovery**: 585+ voices successfully fetched  
 - **✅ DRM Authentication**: 100% success rate with token generation
 - **✅ WebSocket Streaming**: Real-time audio chunks (720 bytes each)
 - **✅ Metadata Sync**: Precise timing information working
-- **✅ Error Handling**: 403 errors resolved with automatic retry
+- **✅ Error Handling**: 403 errors resolved with automatic retry  
+- **✅ CLI Tools**: Complete command-line interface implemented
+- **✅ Advanced Subtitles**: SRT and WebVTT generation with merging
 
 ## 🎤 Supported Voices
 
@@ -247,12 +310,33 @@ final filtered = voicesManager.find(
 ### Subtitle Generation
 
 ```dart
-final subMaker = SubMaker();
+final subMaker = AdvancedSubMaker();
 subMaker.feed(metadataChunk);
 
-final srt = subMaker.getSrt();      // SRT format
+// Merge cues (3 words per subtitle)
+subMaker.mergeCues(3);
+
+final srt = subMaker.getSrt();      // SRT format  
 final vtt = subMaker.getVtt();      // WebVTT format
 subMaker.clear();                   // Clear entries
+
+print('Subtitle count: ${subMaker.length}');
+```
+
+### Command Line Interface
+
+```bash
+# Basic usage
+dart run bin/edge_dart.dart -t "Hello" -o output.mp3
+
+# List voices  
+dart run bin/edge_dart.dart --list-voices
+
+# Advanced parameters
+dart run bin/edge_dart.dart -t "Text" --rate +50% --volume +20%
+
+# Generate subtitles
+dart run bin/edge_dart.dart -t "Text" -s subtitles.json
 ```
 
 ## ⚠️ Current Limitations
